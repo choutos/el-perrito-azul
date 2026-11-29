@@ -7,14 +7,17 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   body { margin: 0; height: 100vh; overflow: hidden; touch-action: none; font-family: system-ui, sans-serif;
-         background: linear-gradient(#74c0fc, #d0ebff 70%, #8ce99a 70%); }
+         background: linear-gradient(#a5d8ff, #e7f5ff 45%, #4dabf7 45%, #1864ab); }
   h1 { position: absolute; width: 100%; text-align: center; margin: 10px 0 0; color: #1c3d8c;
        font-size: clamp(22px, 5vw, 44px); pointer-events: none; }
   #score { position: absolute; top: clamp(44px, 9vw, 70px); width: 100%; text-align: center;
            font-size: clamp(22px, 5vw, 40px); pointer-events: none; }
   .thing { position: absolute; font-size: clamp(40px, 9vw, 70px); pointer-events: none; }
-  #pup { position: absolute; bottom: 20vh; font-size: clamp(70px, 16vw, 130px); transform: translateX(-50%);
+  #pup { font-size: clamp(70px, 16vw, 130px); transform: translateX(-50%);
          filter: sepia(1) saturate(6) hue-rotate(185deg) brightness(.95); pointer-events: none; }
+  /* Swimming: the puppy bobs on the waves. */
+  #pupwrap { position: absolute; bottom: 20vh; animation: bob 1.4s ease-in-out infinite; pointer-events: none; }
+  @keyframes bob { 50% { transform: translateY(-14px) rotate(4deg); } }
   #pup.yum { animation: yum .25s ease-out; }
   @keyframes yum { 50% { transform: translateX(-50%) scale(1.25) rotate(-10deg); } }
   #pup.party { animation: party .5s ease-in-out 4; }
@@ -27,10 +30,11 @@
 <body>
 <h1>💙 El Perrito Azul 🐶</h1>
 <div id="score"></div>
-<div id="pup">🐶</div>
+<div id="pupwrap"><div id="pup">🐶</div></div>
 <div id="start">▶️</div>
 <script>
-const TREATS = ["🦴", "🦴", "🦴", "🍖", "⭐", "🎾"];
+const TREATS = ["🦴", "🦴", "🦴", "🐟", "⭐", "🐚"];
+const BUBBLES = ["🫧", "🫧", "💧"];
 const pup = document.getElementById("pup");
 const score = document.getElementById("score");
 let pupX = innerWidth / 2, targetX = pupX, things = [], caught = 0, last = 0, nextDrop = 0;
@@ -58,6 +62,19 @@ function drop() {
   things.push({ el, x: 40 + Math.random() * (innerWidth - 80), y: -80, speed: 90 + Math.random() * 60 });
 }
 
+const pupwrap = document.getElementById("pupwrap");
+function bubble() {
+  const el = document.createElement("div");
+  el.className = "thing";
+  el.style.fontSize = "28px";
+  el.textContent = BUBBLES[Math.floor(Math.random() * BUBBLES.length)];
+  el.style.left = pupX + (Math.random() - 0.5) * 60 + "px";
+  el.style.top = innerHeight * 0.75 + "px";
+  el.animate([{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-30vh)", opacity: 0 }],
+             { duration: 1800, easing: "ease-out" }).onfinish = () => el.remove();
+  document.body.appendChild(el);
+}
+
 function showScore() {
   // One bone per catch, restarting the row every 10 so it stays short.
   score.textContent = caught === 0 ? "" : "🦴".repeat(caught % 10 || 10) + (caught >= 10 ? `  🏆×${Math.floor(caught / 10)}` : "");
@@ -66,7 +83,8 @@ function showScore() {
 function frame(t) {
   const dt = Math.min((t - last) / 1000, 0.05); last = t;
   pupX += (targetX - pupX) * Math.min(1, dt * 10);
-  pup.style.left = pupX + "px";
+  pupwrap.style.left = pupX + "px";
+  if (Math.random() < dt * 2) bubble();
   if (t > nextDrop) { drop(); nextDrop = t + 900 + Math.random() * 700; }
   const pupY = innerHeight * 0.8 - pup.offsetHeight / 2;
   for (const th of things) {

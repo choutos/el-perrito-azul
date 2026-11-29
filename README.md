@@ -4,4 +4,4 @@ Un videojuego diseñado por una game developer de 4 años, construido por Ada.
 
 Juega aquí: https://choutos.github.io/el-perrito-azul/
 
-Mueve el dedo (o las flechas ← →) y el perrito azul atrapa los huesos que caen del cielo.
+El perrito azul nada en el mar. Mueve el dedo (o las flechas ← →) y atrapa los huesos que caen del cielo.
