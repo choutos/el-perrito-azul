@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>💙🐶 El Perrito Azul</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body { margin: 0; height: 100vh; overflow: hidden; touch-action: none; font-family: system-ui, sans-serif;
+         background: linear-gradient(#74c0fc, #d0ebff 70%, #8ce99a 70%); }
+  h1 { position: absolute; width: 100%; text-align: center; margin: 10px 0 0; color: #1c3d8c;
+       font-size: clamp(22px, 5vw, 44px); pointer-events: none; }
+  #score { position: absolute; top: clamp(44px, 9vw, 70px); width: 100%; text-align: center;
+           font-size: clamp(22px, 5vw, 40px); pointer-events: none; }
+  .thing { position: absolute; font-size: clamp(40px, 9vw, 70px); pointer-events: none; }
+  #pup { position: absolute; bottom: 20vh; font-size: clamp(70px, 16vw, 130px); transform: translateX(-50%);
+         filter: sepia(1) saturate(6) hue-rotate(185deg) brightness(.95); pointer-events: none; }
+  #pup.yum { animation: yum .25s ease-out; }
+  @keyframes yum { 50% { transform: translateX(-50%) scale(1.25) rotate(-10deg); } }
+  #pup.party { animation: party .5s ease-in-out 4; }
+  @keyframes party { 25% { transform: translateX(-50%) translateY(-60px) rotate(-20deg); }
+                     75% { transform: translateX(-50%) translateY(-60px) rotate(20deg); } }
+  #start { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+           font-size: clamp(60px, 18vw, 140px); background: #fff6; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>💙 El Perrito Azul 🐶</h1>
+<div id="score"></div>
+<div id="pup">🐶</div>
+<div id="start">▶️</div>
+<script>
+const TREATS = ["🦴", "🦴", "🦴", "🍖", "⭐", "🎾"];
+const pup = document.getElementById("pup");
+const score = document.getElementById("score");
+let pupX = innerWidth / 2, targetX = pupX, things = [], caught = 0, last = 0, nextDrop = 0;
+
+let audio;
+function beep(freq, len, type = "triangle") {
+  const now = audio.currentTime, g = audio.createGain(), o = audio.createOscillator();
+  g.gain.setValueAtTime(0.3, now);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + len);
+  o.type = type;
+  o.frequency.setValueAtTime(freq, now);
+  o.frequency.exponentialRampToValueAtTime(freq * 1.5, now + len);
+  o.connect(g).connect(audio.destination);
+  o.start(now); o.stop(now + len);
+}
+function fanfare() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.25), i * 140)); }
+
+function retrigger(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+function drop() {
+  const el = document.createElement("div");
+  el.className = "thing";
+  el.textContent = TREATS[Math.floor(Math.random() * TREATS.length)];
+  document.body.appendChild(el);
+  things.push({ el, x: 40 + Math.random() * (innerWidth - 80), y: -80, speed: 90 + Math.random() * 60 });
+}
+
+function showScore() {
+  // One bone per catch, restarting the row every 10 so it stays short.
+  score.textContent = caught === 0 ? "" : "🦴".repeat(caught % 10 || 10) + (caught >= 10 ? `  🏆×${Math.floor(caught / 10)}` : "");
+}
+
+function frame(t) {
+  const dt = Math.min((t - last) / 1000, 0.05); last = t;
+  pupX += (targetX - pupX) * Math.min(1, dt * 10);
+  pup.style.left = pupX + "px";
+  if (t > nextDrop) { drop(); nextDrop = t + 900 + Math.random() * 700; }
+  const pupY = innerHeight * 0.8 - pup.offsetHeight / 2;
+  for (const th of things) {
+    th.y += th.speed * dt;
+    th.el.style.transform = `translate(${th.x - th.el.offsetWidth / 2}px, ${th.y}px)`;
+    const near = Math.abs(th.x - pupX) < pup.offsetWidth * 0.6 && Math.abs(th.y + th.el.offsetHeight / 2 - pupY) < pup.offsetHeight * 0.5;
+    if (near) {
+      th.gone = true; caught++; showScore();
+      if (caught % 10 === 0) { fanfare(); retrigger(pup, "party"); } else { beep(600, 0.15); retrigger(pup, "yum"); }
+    } else if (th.y > innerHeight) th.gone = true;
+    if (th.gone) th.el.remove();
+  }
+  things = things.filter(th => !th.gone);
+  requestAnimationFrame(frame);
+}
+
+addEventListener("pointerdown", e => { targetX = e.clientX; });
+addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "touch") targetX = e.clientX; });
+addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") targetX = Math.max(40, targetX - 80);
+  if (e.key === "ArrowRight") targetX = Math.min(innerWidth - 40, targetX + 80);
+});
+document.getElementById("start").addEventListener("pointerdown", e => {
+  audio = new AudioContext();
+  e.currentTarget.remove();
+  requestAnimationFrame(t => { last = t; nextDrop = t; requestAnimationFrame(frame); });
+});
+</script>
+</body>
+</html>
